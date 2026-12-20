@@ -3,13 +3,13 @@ from dataclasses import dataclass
 
 from app.ingestion.cleaner import CleanedDocument
 
-
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 @dataclass
 class DocumentChunk:
     chunk_id: str
     text: str
     metadata: dict
-    
+
 
 
 class DocumentChunker:
@@ -71,5 +71,53 @@ class DocumentChunker:
                 chunk_index += 1
 
             start += step
+
+        return chunks
+
+
+class RecursiveChunker:
+
+    def __init__(
+        self,
+        chunk_size: int = 500,
+        chunk_overlap: int = 100
+    ):
+
+        self.splitter = RecursiveCharacterTextSplitter(
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+            separators=[
+                "\n\n",
+                "\n",
+                ". ",
+                " ",
+                ""
+            ],
+            length_function=len,
+            keep_separator=True
+        )
+
+    def chunk(
+        self,
+        document: CleanedDocument
+    ) -> list[DocumentChunk]:
+
+        texts = self.splitter.split_text(document.text)
+
+        chunks = []
+
+        for index, text in enumerate(texts):
+
+            chunks.append(
+                DocumentChunk(
+                    chunk_id=f"{document.file_name}_{index}",
+                    text=text,
+                    metadata={
+                        "source": document.file_name,
+                        "file_path": document.file_path,
+                        "chunk_index": index
+                    }
+                )
+            )
 
         return chunks
